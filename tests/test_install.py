@@ -42,7 +42,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(Path(result["backup"]).read_bytes(), raw)
         self.assertIn("# keep this comment", self.path.read_text())
         self.assertEqual(json.loads((self.destination / "settings.json").read_bytes())["previous_notify"], prior)
-        self.assertEqual(json.loads((self.destination / "settings.json").read_bytes())["codex_home"], str(self.home))
+        self.assertEqual(json.loads((self.destination / "settings.json").read_bytes())["codex_home"], str(self.home.resolve()))
         self.assertEqual(hook[1], "--notify")
         self.assertTrue(self.change("status")["enabled"])
         self.change("enable")
