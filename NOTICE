@@ -1,0 +1,21 @@
+codux-duck
+
+An independent Windows desktop completion companion. No Codex CLI or Rust source
+is included. Source code is licensed under Apache-2.0 (see LICENSE).
+
+The white duck sprites were generated for this project. The atlas contains
+29 frames of 64 by 64 pixels.
+
+Audio: "QUACK 4" by Stu9, published June 2, 2025 on Pixabay.
+https://pixabay.com/sound-effects/nature-quack-4-352832/
+License: Pixabay Content License (not Apache-2.0).
+https://pixabay.com/service/license-summary/
+https://pixabay.com/service/terms/
+The supplied recording was converted to mono PCM16 at 22,050 Hz and synchronized
+with the duck's mouth animation. It is included as part of this animated desktop
+application, not as a standalone stock-audio download. The Pixabay license
+restricts standalone redistribution of the recording.
+
+The Windows setup executable bundles Python, Tcl/Tk, and a PyInstaller bootloader.
+Python and Tcl/Tk license notices are included in its bundled licenses directory and copied
+to the installation's licenses directory when notifications are enabled.

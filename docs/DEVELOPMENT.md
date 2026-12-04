@@ -1,0 +1,189 @@
+# Development
+
+`codux-duck` is a standalone C# / .NET Framework application. All source,
+assets, scripts, and checks live in this repository. Building it does not require
+Codux source, Rust, Node.js, or an npm release. The optional installer connects it
+to the shared Codex/Codux completion notification.
+
+## Build and try
+
+From the repository root on Windows x64:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -Check
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run.ps1
+```
+
+The build uses the Windows .NET Framework C# compiler; no Rust, Node.js, or Python
+runtime is needed by the duck. Output is stored in `.build/`. You can also
+open `.build/CoduxDuck.exe` directly. Keep its three asset files beside it.
+
+The duck appears near the cursor, flaps, falls, lands, quacks once, then walks.
+It can run and jump between neighboring side-by-side monitor work areas.
+The last 60 ms of the run use a crouched pose while still moving; takeoff has no
+stationary pause at the monitor edge.
+Left-click the duck once to show its session title in a pixel speech bubble.
+Movement and sound stop while the title is visible. Left-click the duck or its
+bubble again to dismiss only that duck. Right-click does nothing.
+The bubble reads the latest matching name from `session_index.jsonl` in the configured
+Codex home. It does not read conversation messages or the database. If no name is
+available, it shows the project directory and a short thread ID; manual launches
+show `Codux Duck`. Long names use at most two lines, and the bubble stays within
+the monitor work area's horizontal edges. Titles are not written to diagnostics.
+Each manual launch creates a separate duck. Completion notifications are deduplicated
+by thread ID and turn ID, including repeat delivery after dismissal. Different
+completed turns can have separate ducks, even in the same session. Simultaneous
+ducks get separate initial offsets. If another duck is quacking, the new duck's
+quack is silent. It should not take keyboard focus.
+The window keeps its native topmost state on creation, after showing, when the
+foreground app changes, and with a one-second refresh. These requests preserve
+keyboard focus, window geometry, and the owner's window order.
+
+## Connect completion notifications locally
+
+This uses the shared Codex/Codux user-level `notify` setting. It applies to both
+applications and preserves the existing notification command, including a
+computer-use wrapper. It does not replace the installed CLI or its background
+server. Run these commands in a normal terminal; Python 3.11+ is needed only for
+installation and removal, not for notification handling.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1 -Action Enable
+```
+
+Restart the Codux/Codex session after enabling. Each `agent-turn-complete` event
+with a thread ID and turn ID creates one duck. Unsupported events are forwarded to
+the previous notifier but do not create a duck. The hook does not wait for either
+the duck or the previous handler to exit.
+
+Use `-Silent` with Enable to disable duck sounds. To inspect or disable:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1 -Action Status
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1 -Action Disable
+```
+
+The installer copies the small runtime to `%LOCALAPPDATA%/Codux/Duck/`, backs up
+`$CODEX_HOME/config.toml` (or `~/.codex/config.toml`), and changes only its root
+`notify` value. Disable restores the original notification command while keeping
+later unrelated config edits. If another app has replaced the notifier, Disable
+refuses to overwrite it. A computer-use `--previous-notify` wrapper around the exact
+registered duck hook is supported: Status recognizes it, Enable updates the inner
+hook, and Disable removes only that hook while preserving the outer wrapper.
+An identical computer-use handler already outside the duck is not forwarded twice.
+Unknown wrappers or a duck belonging to a different installation are not rewritten.
+Runtime versions are immutable so an already visible duck
+can finish using its old files. No public release is uploaded by these commands.
+
+The installation directory intentionally remains `%LOCALAPPDATA%/Codux/Duck/`
+when migrating from the former Codux companion. Its ownership record, prior
+notification handler, replay history, and logs remain usable. Enable upgrades the
+existing registered hook rather than registering a second notification chain.
+
+For a bounded, muted desktop check:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run.ps1 -Silent -CloseAfter 15
+```
+
+`-Build` rebuilds first. `-JumpDemo` starts near an edge to exercise monitor
+transfers without waiting for a full walk. `-Silent` preserves the audio clock
+while sending silent samples to the audio device. It does not mute other apps.
+
+## Diagnostics and verification
+
+- `build.ps1 -Check` runs deterministic motion and asset checks without showing a
+  window or playing audio. It is not a substitute for a desktop check.
+- On exit, `.build/traces/<event-hash>.json` records motion events, cursor-read success,
+  monitor geometry, audio failures, window activation, and the dismissal reason.
+- `.build/error.log` records runtime errors. These files remain local.
+- Installed hooks store these diagnostics in `%LOCALAPPDATA%/Codux/Duck/` instead.
+  Only hashed event, thread, turn, and working-directory identities are retained;
+  the notification's prompt, answer, and session title are never recorded.
+  Replay markers are bounded to 512 events / 30 days, and completed traces to 128.
+- `diagnostics/<UTC-time>-<launch-id>.json` is created on receipt, before a window is
+  shown, and updated atomically through forwarding, suppression, display, and exit.
+  It records manual versus notification launch, client/event type, message count,
+  answer presence, process ID, binary SHA-256, and the available ancestor executable
+  names/PIDs. It does not record command lines, full payloads, or other processes.
+  Ancestors may already have exited; an unavailable parent is not proof of a manual
+  launch. At most 256 invocation records / 30 days are retained.
+  This distinguishes fresh completions, duplicate delivery, and old ducks still
+  walking around. The shared hook can receive completions from other Codex sessions
+  and clients; it does not run on a timer. Existing ducks use the runtime that
+  originally created them, so reconnect and restart Codux/Codex after updating.
+- An unchanged foreground window immediately after showing and zero activation
+  events help check focus behavior. The final foreground comparison alone is not
+  conclusive if the user switched apps during the test.
+- Traces also record topmost refreshes, native failures, and the last Windows error
+  code. The self-test checks native topmost recovery and focus preservation using
+  an unshown window; visible stacking still needs a desktop check.
+
+Desktop acceptance checks: visible transparent sprite; appearance near the real
+cursor; no keyboard-focus theft; first left-click shows the title and stops movement;
+second left-click dismisses; right-click does nothing; no duplicate for the same turn;
+and transfers across the user's actual monitors. Mixed-DPI and vertically stacked
+monitor arrangements need further work. The sprite currently has a fixed physical
+size of 128 by 128 pixels. Motion parameters are still in C#; the JSON provides
+assets and the mouth-animation timeline, not a complete runtime settings editor.
+
+## Repository and integration boundary
+
+The repository contains maintained source and runtime assets. Build outputs,
+handoff notes, personal session history, old concepts, and desktop test reports
+stay ignored. Pull requests run `Check codux-duck`. A push to `main` runs
+`Release codux-duck`: native tests, isolated installer tests, packaging, and the
+packaged executable's self-check. Only this project is built.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -Check
+python -m unittest discover -s tests -v
+```
+
+These checks use temporary test configuration and do not change the installed
+notification hook. Run them before enabling a new build. Native self-tests also
+write synthetic speech-bubble previews under `.build/` for visual inspection.
+
+Completion integration uses an explicit enable/disable setting.
+
+## Windows release
+
+The downloadable EXE is a setup window with Enable notifications, Disable
+notifications, Test duck, and Mute quack. It bundles the small native duck and a
+Python/Tcl/Tk runtime with PyInstaller. End users do not install Python. The duck
+itself still runs directly on .NET Framework; Python is used only while setup is
+open. Closing setup does not stop installed notifications.
+
+To package locally, use Windows x64 with Python 3.12 and its Tcl/Tk component:
+
+```powershell
+python -m pip install -r scripts/requirements-build.txt
+python scripts/package.py
+```
+
+This writes an EXE and SHA256SUMS.txt under `dist/`. The package check runs the
+downloadable EXE with no Python on PATH, exercises install/upgrade/disable with
+temporary configuration, runs the native tests, and instantiates the bundled UI
+without displaying it. It never updates the developer's real notification hook.
+
+To release, update `VERSION` and push to `main`. The release workflow publishes a
+new version only after all checks pass. It uploads both files to a draft, then
+publishes the draft. An already published version is never overwritten. No npm
+package or Codux release is involved. The workflow uses its repository-scoped
+GitHub token and needs no personal token or additional secrets. Pull requests
+cannot run the publishing job. Manual workflow dispatch on `main` is available
+for retrying a failed build. The executable is currently unsigned.
+
+Setup keeps `%LOCALAPPDATA%/Codux/Duck/` for compatibility with existing users.
+Preview stages a runtime but does not edit `notify`. Disable restores the prior
+notifier; it does not remove runtime files or logs or close already visible ducks.
+Updates are manual: download a newer setup EXE, enable, and restart Codex/Codux.
+
+## Assets
+
+The white duck sprites were generated for this project. The current atlas has
+29 frames of 64 by 64 pixels. The WAV is "QUACK 4" by Stu9, converted to mono
+PCM16 at 22,050 Hz and synchronized to the mouth timeline. See [NOTICE](../NOTICE)
+for its source and Pixabay Content License. The code's Apache-2.0 license does
+not apply to this recording. Packaged Python and Tcl/Tk license notices are
+collected from the build toolchain, bundled, and copied beside installed settings.

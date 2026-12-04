@@ -1,0 +1,134 @@
+name: Release codux-duck
+run-name: "codux-duck | ${{ github.event.head_commit.message || github.ref_name }} | Windows build and release"
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codux-duck-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify Windows setup
+    runs-on: windows-2022
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read release version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid VERSION' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install packaging tools
+        run: python -m pip install -r scripts/requirements-build.txt
+      - name: Build, test, package, and test the downloadable executable
+        run: python scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codux-duck-${{ steps.version.outputs.version }}-windows-x64
+          path: |
+            dist/codux-duck-${{ steps.version.outputs.version }}-windows-x64.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Keep verification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codux-duck-${{ steps.version.outputs.version }}-checks
+          path: |
+            .build/self-test.json
+            .build/package-check.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Summarize verified package
+        shell: pwsh
+        run: |
+          $report = Get-Content .build/package-check.json -Raw | ConvertFrom-Json
+          "## codux-duck $($report.version)" >> $env:GITHUB_STEP_SUMMARY
+          "Windows x64 setup verified without Python on PATH." >> $env:GITHUB_STEP_SUMMARY
+          "Native checks: $($report.native_checks). Package bytes: $($report.bytes)." >> $env:GITHUB_STEP_SUMMARY
+
+  publish:
+    name: Publish codux-duck ${{ needs.build.outputs.version }}
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: codux-duck-${{ needs.build.outputs.version }}-windows-x64
+          path: release
+      - name: Publish verified files without overwriting an existing release
+        uses: actions/github-script@v7
+        env:
+          DUCK_VERSION: ${{ needs.build.outputs.version }}
+        with:
+          script: |
+            const fs = require('fs');
+            const version = process.env.DUCK_VERSION;
+            const tag = `v${version}`;
+            const repo = context.repo;
+            let release;
+            try {
+              release = (await github.rest.repos.getReleaseByTag({...repo, tag})).data;
+              if (!release.draft) {
+                core.notice(`${tag} is already published; its assets were not changed.`);
+                await core.summary.addHeading(`codux-duck ${version}`).addLink('Published release', release.html_url).write();
+                return;
+              }
+              if (release.target_commitish !== context.sha) {
+                throw new Error('Existing draft belongs to another commit; inspect it before retrying.');
+              }
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              release = (await github.rest.repos.createRelease({
+                ...repo, tag_name: tag, target_commitish: context.sha, name: `codux-duck ${version}`,
+                draft: true, prerelease: false,
+                body: 'A desktop duck for completed Codex / Codux tasks. Windows 10/11 x64.\n\n' +
+                  'Download the EXE, open it, and choose **Enable notifications**. Restart Codex / Codux afterward. ' +
+                  'No Python, npm, Rust, administrator access, or Codux build is required.\n\n' +
+                  '**First left click:** show the session title and pause. **Second left click:** dismiss. ' +
+                  'Right click does nothing. Session navigation is not included.\n\n' +
+                  'Open the setup again to update or disable notifications. Updates are manual. ' +
+                  'The executable is unsigned. SHA-256 checksums are included.\n\n' +
+                  `Built and tested from ${context.sha}.`
+              })).data;
+            }
+            const expected = [`codux-duck-${version}-windows-x64.exe`, 'SHA256SUMS.txt'];
+            const files = fs.readdirSync('release').sort();
+            if (JSON.stringify(files) !== JSON.stringify(expected.slice().sort())) throw new Error('Unexpected release files');
+            for (const name of expected) {
+              const data = fs.readFileSync(`release/${name}`);
+              const existing = release.assets.find(asset => asset.name === name);
+              if (existing) {
+                // A retry may find a complete upload. Verify its bytes, never delete it blindly.
+                const digest = 'sha256:' + require('crypto').createHash('sha256').update(data).digest('hex');
+                if (existing.size !== data.length || existing.digest !== digest) throw new Error(`Draft asset mismatch: ${name}`);
+                continue;
+              }
+              await github.rest.repos.uploadReleaseAsset({
+                ...repo, release_id: release.id, name, data,
+                headers: {'content-type': name.endsWith('.exe') ? 'application/octet-stream' : 'text/plain', 'content-length': data.length}
+              });
+            }
+            release = (await github.rest.repos.updateRelease({...repo, release_id: release.id, draft: false, make_latest: 'true'})).data;
+            await core.summary.addHeading(`Published codux-duck ${version}`).addLink('Download Windows setup', release.html_url).write();

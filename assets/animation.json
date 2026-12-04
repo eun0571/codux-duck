@@ -1,0 +1,1094 @@
+{
+  "name": "Codux white duck / cursor arrival and monitor hopping",
+  "version": 2,
+  "frameSize": [
+    64,
+    64
+  ],
+  "pixelated": true,
+  "atlas": {
+    "file": "spritesheet.png",
+    "columns": 8,
+    "rows": 4
+  },
+  "frames": [
+    {
+      "id": 0,
+      "name": "idle",
+      "file": "frames/00-idle.png",
+      "rect": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "anchor": [
+        32,
+        60
+      ],
+      "sourceCrop": [
+        40,
+        1,
+        480,
+        480
+      ]
+    },
+    {
+      "id": 1,
+      "name": "quack-soft",
+      "file": "frames/01-quack-soft.png",
+      "rect": [
+        64,
+        0,
+        64,
+        64
+      ],
+      "anchor": [
+        32,
+        60
+      ],
+      "sourceCrop": [
+        522,
+        1,
+        480,
+        480
+      ]
+    },
+    {
+      "id": 2,
+      "name": "quack-wide",
+      "file": "frames/02-quack-wide.png",
+      "rect": [
+        128,
+        0,
+        64,
+        64
+      ],
+      "anchor": [
+        32,
+        60
+      ],
+      "sourceCrop": [
+        1006,
+        1,
+        480,
+        480
+      ]
+    },
+    {
+      "id": 3,
+      "name": "squash",
+      "file": "frames/03-squash.png",
+      "rect": [
+        192,
+        0,
+        64,
+        64
+      ],
+      "anchor": [
+        32,
+        60
+      ],
+      "sourceCrop": [
+        40,
+        514,
+        480,
+        480
+      ]
+    },
+    {
+      "id": 4,
+      "name": "blink",
+      "file": "frames/04-blink.png",
+      "rect": [
+        256,
+        0,
+        64,
+        64
+      ],
+      "anchor": [
+        32,
+        60
+      ],
+      "sourceCrop": [
+        522,
+        513,
+        480,
+        480
+      ]
+    },
+    {
+      "id": 5,
+      "name": "goodbye",
+      "file": "frames/05-goodbye.png",
+      "rect": [
+        320,
+        0,
+        64,
+        64
+      ],
+      "anchor": [
+        32,
+        60
+      ],
+      "sourceCrop": [
+        1006,
+        513,
+        480,
+        480
+      ]
+    },
+    {
+      "id": 6,
+      "name": "walk-left-1",
+      "file": "frames/06-walk-left-1.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        28,
+        6,
+        328,
+        328
+      ],
+      "rect": [
+        384,
+        0,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 7,
+      "name": "walk-left-2",
+      "file": "frames/07-walk-left-2.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        389,
+        6,
+        328,
+        328
+      ],
+      "rect": [
+        448,
+        0,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 8,
+      "name": "walk-left-3",
+      "file": "frames/08-walk-left-3.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        753,
+        6,
+        328,
+        328
+      ],
+      "rect": [
+        0,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 9,
+      "name": "walk-left-4",
+      "file": "frames/09-walk-left-4.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        1116,
+        6,
+        328,
+        328
+      ],
+      "rect": [
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 10,
+      "name": "walk-right-1",
+      "file": "frames/10-walk-right-1.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        4,
+        358,
+        328,
+        328
+      ],
+      "rect": [
+        128,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 11,
+      "name": "walk-right-2",
+      "file": "frames/11-walk-right-2.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        366,
+        358,
+        328,
+        328
+      ],
+      "rect": [
+        192,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 12,
+      "name": "walk-right-3",
+      "file": "frames/12-walk-right-3.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        728,
+        358,
+        328,
+        328
+      ],
+      "rect": [
+        256,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 13,
+      "name": "walk-right-4",
+      "file": "frames/13-walk-right-4.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        1089,
+        358,
+        328,
+        328
+      ],
+      "rect": [
+        320,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 14,
+      "name": "turn-rear-left",
+      "file": "frames/14-turn-rear-left.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        9,
+        728,
+        328,
+        328
+      ],
+      "rect": [
+        384,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 15,
+      "name": "turn-back",
+      "file": "frames/15-turn-back.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        373,
+        728,
+        328,
+        328
+      ],
+      "rect": [
+        448,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 16,
+      "name": "turn-rear-right",
+      "file": "frames/16-turn-rear-right.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-walk-turn.png",
+      "sourceCrop": [
+        734,
+        730,
+        328,
+        328
+      ],
+      "rect": [
+        0,
+        128,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 17,
+      "name": "flap-up",
+      "file": "frames/17-flap-up.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        18,
+        18,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        64,
+        128,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 18,
+      "name": "flap-side",
+      "file": "frames/18-flap-side.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        376,
+        10,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        128,
+        128,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 19,
+      "name": "flap-down",
+      "file": "frames/19-flap-down.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        739,
+        18,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        192,
+        128,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 20,
+      "name": "fall",
+      "file": "frames/20-fall.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        1104,
+        20,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        256,
+        128,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 21,
+      "name": "land",
+      "file": "frames/21-land.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        17,
+        354,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        320,
+        128,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 22,
+      "name": "run-contact-a",
+      "file": "frames/22-run-contact-a.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        383,
+        350,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        384,
+        128,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 23,
+      "name": "run-pass-a",
+      "file": "frames/23-run-pass-a.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        746,
+        358,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        448,
+        128,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 24,
+      "name": "run-contact-b",
+      "file": "frames/24-run-contact-b.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        1109,
+        348,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        0,
+        192,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 25,
+      "name": "run-pass-b",
+      "file": "frames/25-run-pass-b.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        19,
+        722,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        64,
+        192,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 26,
+      "name": "jump-crouch",
+      "file": "frames/26-jump-crouch.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        380,
+        718,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        128,
+        192,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 27,
+      "name": "jump-up",
+      "file": "frames/27-jump-up.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        725,
+        694,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        192,
+        192,
+        64,
+        64
+      ]
+    },
+    {
+      "id": 28,
+      "name": "jump-down",
+      "file": "frames/28-jump-down.png",
+      "anchor": [
+        32,
+        60
+      ],
+      "source": "source-flight-run-jump.png",
+      "sourceCrop": [
+        1100,
+        704,
+        328,
+        328
+      ],
+      "facing": "left",
+      "mirrorForRight": true,
+      "rect": [
+        256,
+        192,
+        64,
+        64
+      ]
+    }
+  ],
+  "audio": {
+    "file": "quack.wav",
+    "durationMs": 2717,
+    "sampleRate": 22050,
+    "channels": 1,
+    "sampleFormat": "PCM16",
+    "sha256": "e6bcb71be1f4305f60e92924aeeac2ba155e2834dec40b1e8c0bb94642f0d11e",
+    "activeRegionsMs": [
+      [
+        70,
+        373
+      ],
+      [
+        456,
+        687
+      ],
+      [
+        803,
+        964
+      ],
+      [
+        1031,
+        1172
+      ],
+      [
+        1247,
+        1402
+      ],
+      [
+        1473,
+        1852
+      ],
+      [
+        1965,
+        2134
+      ],
+      [
+        2252,
+        2421
+      ],
+      [
+        2499,
+        2717
+      ]
+    ]
+  },
+  "completion": {
+    "loop": false,
+    "clock": "audio playback position",
+    "timeline": [
+      {
+        "atMs": 0,
+        "frame": 3,
+        "durationMs": 40
+      },
+      {
+        "atMs": 40,
+        "frame": 0,
+        "durationMs": 40
+      },
+      {
+        "atMs": 80,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 120,
+        "frame": 2,
+        "durationMs": 200
+      },
+      {
+        "atMs": 320,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 360,
+        "frame": 0,
+        "durationMs": 80
+      },
+      {
+        "atMs": 440,
+        "frame": 1,
+        "durationMs": 80
+      },
+      {
+        "atMs": 520,
+        "frame": 2,
+        "durationMs": 120
+      },
+      {
+        "atMs": 640,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 680,
+        "frame": 0,
+        "durationMs": 120
+      },
+      {
+        "atMs": 800,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 840,
+        "frame": 2,
+        "durationMs": 80
+      },
+      {
+        "atMs": 920,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 960,
+        "frame": 0,
+        "durationMs": 80
+      },
+      {
+        "atMs": 1040,
+        "frame": 2,
+        "durationMs": 120
+      },
+      {
+        "atMs": 1160,
+        "frame": 0,
+        "durationMs": 80
+      },
+      {
+        "atMs": 1240,
+        "frame": 2,
+        "durationMs": 160
+      },
+      {
+        "atMs": 1400,
+        "frame": 0,
+        "durationMs": 80
+      },
+      {
+        "atMs": 1480,
+        "frame": 2,
+        "durationMs": 160
+      },
+      {
+        "atMs": 1640,
+        "frame": 0,
+        "durationMs": 40
+      },
+      {
+        "atMs": 1680,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 1720,
+        "frame": 2,
+        "durationMs": 80
+      },
+      {
+        "atMs": 1800,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 1840,
+        "frame": 0,
+        "durationMs": 120
+      },
+      {
+        "atMs": 1960,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 2000,
+        "frame": 2,
+        "durationMs": 120
+      },
+      {
+        "atMs": 2120,
+        "frame": 0,
+        "durationMs": 120
+      },
+      {
+        "atMs": 2240,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 2280,
+        "frame": 2,
+        "durationMs": 120
+      },
+      {
+        "atMs": 2400,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 2440,
+        "frame": 0,
+        "durationMs": 40
+      },
+      {
+        "atMs": 2480,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 2520,
+        "frame": 2,
+        "durationMs": 120
+      },
+      {
+        "atMs": 2640,
+        "frame": 1,
+        "durationMs": 40
+      },
+      {
+        "atMs": 2680,
+        "frame": 0,
+        "durationMs": 37
+      }
+    ],
+    "then": "roam"
+  },
+  "walkLeft": {
+    "loop": true,
+    "frames": [
+      {
+        "frame": 6,
+        "durationMs": 120
+      },
+      {
+        "frame": 7,
+        "durationMs": 120
+      },
+      {
+        "frame": 8,
+        "durationMs": 120
+      },
+      {
+        "frame": 9,
+        "durationMs": 120
+      }
+    ]
+  },
+  "walkRight": {
+    "loop": true,
+    "frames": [
+      {
+        "frame": 10,
+        "durationMs": 120
+      },
+      {
+        "frame": 11,
+        "durationMs": 120
+      },
+      {
+        "frame": 12,
+        "durationMs": 120
+      },
+      {
+        "frame": 13,
+        "durationMs": 120
+      }
+    ]
+  },
+  "turnLeftToRight": {
+    "loop": false,
+    "frames": [
+      {
+        "frame": 14,
+        "durationMs": 90
+      },
+      {
+        "frame": 15,
+        "durationMs": 90
+      },
+      {
+        "frame": 16,
+        "durationMs": 90
+      }
+    ],
+    "then": "walkRight"
+  },
+  "turnRightToLeft": {
+    "loop": false,
+    "frames": [
+      {
+        "frame": 16,
+        "durationMs": 90
+      },
+      {
+        "frame": 15,
+        "durationMs": 90
+      },
+      {
+        "frame": 14,
+        "durationMs": 90
+      }
+    ],
+    "then": "walkLeft"
+  },
+  "roam": {
+    "bounds": "monitorWorkArea",
+    "speedPxPerSecond": 66,
+    "verticalSpeedPxPerSecond": 0,
+    "initialDirection": "towardNeighborOrCenter",
+    "turnAtHorizontalBounds": false,
+    "marginPx": 16,
+    "stopOnClick": true,
+    "edgeAction": "runThenJumpIfNeighborElseTurn",
+    "path": "monitor work-area bottom edge"
+  },
+  "idle": {
+    "loop": true,
+    "frames": [
+      {
+        "frame": 0,
+        "durationMs": 2180
+      },
+      {
+        "frame": 4,
+        "durationMs": 120
+      },
+      {
+        "frame": 0,
+        "durationMs": 200
+      }
+    ]
+  },
+  "dismiss": {
+    "trigger": "click",
+    "stopAudio": true,
+    "durationMs": 180,
+    "frames": [
+      {
+        "frame": 5,
+        "durationMs": 110
+      },
+      {
+        "frame": 3,
+        "durationMs": 70
+      }
+    ],
+    "opacity": [
+      1,
+      0
+    ],
+    "translateYPx": [
+      0,
+      10
+    ]
+  },
+  "source": {
+    "concept": "reference-b.png",
+    "imageGeneration": "built-in image_gen",
+    "audioOriginal": "stu9-quack-4-352832.mp3"
+  },
+  "appearance": {
+    "origin": "systemCursor",
+    "offsetPx": [
+      72,
+      36
+    ],
+    "fadeInMs": 100,
+    "hoverMs": 420,
+    "flapFrames": [
+      17,
+      18,
+      19,
+      18
+    ],
+    "flapFrameMs": 85,
+    "gravityPxPerSecond2": 1150,
+    "fallFrame": 20,
+    "landingFrame": 21,
+    "landingMs": 150,
+    "then": "quack",
+    "clampToWorkArea": true,
+    "cursorAvoidance": "use opposite horizontal offset when close to the right edge"
+  },
+  "run": {
+    "frames": [
+      22,
+      23,
+      24,
+      25
+    ],
+    "frameMs": 65,
+    "speedPxPerSecond": 235,
+    "accelerationPxPerSecond2": 650
+  },
+  "monitorJump": {
+    "approachDistancePx": 145,
+    "crouchFrame": 26,
+    "movingCrouchMs": 60,
+    "pauseBeforeJumpMs": 0,
+    "ascentFrame": 27,
+    "descentFrame": 28,
+    "airTimeMs": 720,
+    "arcHeightPx": 110,
+    "landingFrame": 21,
+    "landingMs": 150,
+    "landingInsetPx": 80,
+    "destination": "nearest monitor in travel direction",
+    "withoutDestination": "turnAround",
+    "quackAfterTransfer": false
+  },
+  "runtimeContract": {
+    "cursorCoordinates": "virtual-desktop coordinates",
+    "monitorBounds": "OS monitor work areas in the same coordinate space as the cursor",
+    "supportsNegativeCoordinates": true,
+    "monitorSelection": "monitor containing the cursor; nearest if outside",
+    "audioStart": "after initial landing only",
+    "audioClock": "AudioContext.currentTime minus source start time",
+    "click": "stop audio and cancel all motion, then hide",
+    "dpi": "convert cursor, work areas and overlay size consistently before applying physics"
+  }
+}
