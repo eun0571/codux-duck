@@ -24,7 +24,8 @@ using System.Reflection;
     /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll `
     /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll `
     "/out:$executable" (Join-Path $sourceDirectory 'CoduxDuck.cs') (Join-Path $sourceDirectory 'Notifications.cs') `
-    (Join-Path $sourceDirectory 'SpeechBubble.cs') (Join-Path $sourceDirectory 'Diagnostics.cs') $versionSource
+    (Join-Path $sourceDirectory 'SpeechBubble.cs') (Join-Path $sourceDirectory 'Diagnostics.cs') `
+    (Join-Path $sourceDirectory 'TurnEvidence.cs') (Join-Path $sourceDirectory 'TurnEvidenceTests.cs') $versionSource
 if ($LASTEXITCODE -ne 0) { throw "Duck compilation failed: $LASTEXITCODE" }
 foreach ($name in @('animation.json', 'spritesheet.png', 'quack.wav')) {
     Copy-Item -LiteralPath (Join-Path $repoRoot "assets\$name") -Destination (Join-Path $outputDirectory $name) -Force

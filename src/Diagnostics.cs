@@ -51,15 +51,18 @@ namespace CoduxDuck {
     // One bounded, atomically replaced record per invocation. Never store payloads or titles.
     sealed class LaunchDiagnostics {
         readonly string file;
+        readonly object sync=new object();
         readonly Dictionary<string,object> data=new Dictionary<string,object>();
         readonly List<object> history=new List<object>();
+        readonly List<object> observations=new List<object>();
         public string FilePath {get{return file;}}
         public LaunchDiagnostics(string stateDirectory,string source,string payload) {
             try {
                 string directory=Path.Combine(stateDirectory,"diagnostics");Directory.CreateDirectory(directory);
                 DateTime now=DateTime.UtcNow;string id=Guid.NewGuid().ToString("N");
                 file=Path.Combine(directory,now.ToString("yyyyMMddTHHmmssfffZ")+"-"+id+".json");
-                data["schema"]=1;data["launch_id"]=id;data["received_utc"]=now.ToString("o");
+                data["schema"]=2;data["launch_id"]=id;data["received_utc"]=now.ToString("o");
+                data["duck_version"]=typeof(LaunchDiagnostics).Assembly.GetName().Version.ToString();
                 data["source"]=source;data["history"]=history;
                 using(var process=Process.GetCurrentProcess())data["pid"]=process.Id;
                 data["process_origin"]=ParentProcesses.Capture();
@@ -90,21 +93,41 @@ namespace CoduxDuck {
                 var list=value as ICollection;data["input_message_count"]=list==null?(int?)null:list.Count;
             }
             data["has_assistant_message"]=payload.TryGetValue("last-assistant-message",out value)&&!String.IsNullOrEmpty(value as string);
+            data["notification_evidence"]=NotificationEvidence.Describe(payload);
         }
         public void Record(string phase,string reason) {
+            lock(sync) {
+                string now=DateTime.UtcNow.ToString("o");
+                data["phase"]=phase;data["reason"]=reason;
+                if(history.Count<16)history.Add(new {at_utc=now,phase,reason});
+                Write();
+            }
+        }
+        public void SetEvidencePending() {
+            lock(sync) {
+                data["turn_evidence"]=new {status="pending",observations};Write();
+            }
+        }
+        public void AddEvidence(Dictionary<string,object> snapshot,bool complete) {
+            lock(sync) {
+                if(observations.Count>=2)return;
+                observations.Add(snapshot);
+                data["turn_evidence"]=new {status=complete?"finished":"awaiting-second-observation",observations};
+                Write(); // Keep the lifecycle phase/reason, including an already closed window.
+            }
+        }
+        void Write() {
             if(file==null)return;
             string temporary=file+".tmp";
             try {
-                string now=DateTime.UtcNow.ToString("o");
-                data["updated_utc"]=now;data["phase"]=phase;data["reason"]=reason;
-                if(history.Count<16)history.Add(new {at_utc=now,phase,reason});
+                data["updated_utc"]=DateTime.UtcNow.ToString("o");
                 File.WriteAllText(temporary,new JavaScriptSerializer().Serialize(data),new UTF8Encoding(false));
                 if(File.Exists(file))File.Replace(temporary,file,null);else File.Move(temporary,file);
                 Prune(Path.GetDirectoryName(file));
             }catch(IOException){}catch(UnauthorizedAccessException){}
             finally{try{if(File.Exists(temporary))File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}}
         }
-        public void SetEventKey(string key){data["event_key"]=key;}
+        public void SetEventKey(string key){lock(sync)data["event_key"]=key;}
         internal static void Prune(string directory) {
             var files=new DirectoryInfo(directory).GetFiles("*.json")
                 .Where(f=>Regex.IsMatch(f.Name,@"\A[0-9]{8}T[0-9]{9}Z-[0-9a-f]{32}\.json\z"))

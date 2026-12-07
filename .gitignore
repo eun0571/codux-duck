@@ -11,6 +11,8 @@
 !/src/Notifications.cs
 !/src/SpeechBubble.cs
 !/src/Diagnostics.cs
+!/src/TurnEvidence.cs
+!/src/TurnEvidenceTests.cs
 !/assets/
 !/assets/animation.json
 !/assets/spritesheet.png

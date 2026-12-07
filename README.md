@@ -24,6 +24,11 @@ desktop app. The existing notification handler is preserved. The duck runs only
 when notified; there is no background polling service or startup task. Clicking
 does not navigate to a session or terminal.
 
+The trigger is Codex's `agent-turn-complete` notification. It does not guarantee
+that the visible conversation has a final answer: internal requests such as recaps
+can also finish turns. Local diagnostics help identify these cases; they do not
+change which notifications show a duck.
+
 ## Update or disable
 
 Download the latest setup file and click **Enable notifications** to update.

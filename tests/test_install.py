@@ -200,6 +200,10 @@ class ForwardTests(unittest.TestCase):
                 self.assertEqual(record["client"], "codex-tui")
                 self.assertEqual(record["input_message_count"], 1)
                 self.assertTrue(record["has_assistant_message"])
+                self.assertEqual(record["schema"], 2)
+                self.assertEqual(record["notification_evidence"]["message_sha256"],
+                                 hashlib.sha256(json.loads(payload)["last-assistant-message"].encode()).hexdigest())
+                self.assertNotIn("turn_evidence", record, "Suppressed notifications must not scan sessions")
                 self.assertEqual(record["thread-id_hash"], hashlib.sha256(b"one").hexdigest())
                 self.assertEqual(record["process_origin"]["status"], "captured")
                 self.assertTrue(record["process_origin"]["ancestors"])

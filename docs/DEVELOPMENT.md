@@ -112,6 +112,37 @@ while sending silent samples to the audio device. It does not mute other apps.
   walking around. The shared hook can receive completions from other Codex sessions
   and clients; it does not run on a timer. Existing ducks use the runtime that
   originally created them, so reconnect and restart Codux/Codex after updating.
+- Since 0.1.1, schema 2 records the duck version and `notification_evidence`:
+  the message's SHA-256, length, line count, a known Codex recap prompt match, and
+  the `{summary, next_action}` output shape. A recap heading is a separate hint.
+  Only booleans, hashes, counts, and fixed labels are stored, never the text.
+  The prompt signature comes from Codex 0.172.0. A future prompt change may not
+  match, and user-requested JSON can have the same shape; these are diagnostic
+  hints, not authoritative source or phase labels.
+- For a shown notification, `turn_evidence.observations` compares the exact
+  thread and turn with local `sessions/` or `archived_sessions/` records. It
+  records response phases and event phases separately, exact notification-text
+  hash matches, turn start/completion/abort markers, and compaction markers.
+  `notification_phase` is inferred only from exact matches within an identified
+  turn; absent phases stay `unknown`, and conflicting matches are `ambiguous`.
+  Counts from the response and event streams must not be added together.
+- The observer reads at most the last 2 MiB twice, initially after display and
+  once more after two seconds to allow completion records to flush. Directory
+  lookup is bounded to 512 directories and a 300 ms traversal budget per attempt;
+  no session database is opened. It runs off the UI thread and ends with the duck
+  process. Early dismissal can leave `pending` or `awaiting-second-observation`.
+  There is no additional persistent process or polling service.
+- `not-found`, `lookup-limit`, `lookup-unavailable`, `access-denied`, truncated
+  windows, and unfinished JSON lines indicate incomplete evidence. Recap threads
+  can be ephemeral and have no rollout file. `final_answer_observed: false` means
+  no final was observed in that scoped window, not proof that none existed.
+  Hidden markup stripped from notifications can also prevent an exact hash match.
+  A negative `notify_minus_completion_ms` means notification preceded the saved
+  completion timestamp. These observations do not suppress notifications.
+- When investigating an unexpected duck, compare its `received_utc`, client,
+  event key, `notification_evidence`, and observations with the shown/closed
+  history. This distinguishes a new internal request from an old visible duck
+  or duplicate delivery. Old schema 1 records cannot recover missing evidence.
 - An unchanged foreground window immediately after showing and zero activation
   events help check focus behavior. The final foreground comparison alone is not
   conclusive if the user switched apps during the test.

@@ -474,6 +474,7 @@ namespace CoduxDuck {
             string directory=AppDomain.CurrentDomain.BaseDirectory;
             string stateDirectory=directory;
             LaunchDiagnostics diagnostics=null;
+            TurnEvidence evidence=null;
             try {
                 if(args.Length>=2&&args[0]=="--self-test-argv") {
                     File.WriteAllText(args[1],new JavaScriptSerializer().Serialize(args.Skip(2).ToArray()),new UTF8Encoding(false));return 0;
@@ -500,6 +501,7 @@ namespace CoduxDuck {
                     key=CompletionEvent.Key(payload);if(key==null){diagnostics.Record("suppressed","unsupported-or-invalid-event");return 0;}
                     silent=settings.Silent;
                     title=SessionTitle.FromPayload(payload,settings.CodexHome);
+                    evidence=new TurnEvidence(settings.CodexHome,payload);
                 }
                 if(diagnostics==null)diagnostics=new LaunchDiagnostics(stateDirectory,"manual",null);
                 diagnostics.SetEventKey(key);
@@ -519,7 +521,8 @@ namespace CoduxDuck {
                     string tracePath=Value(args,"--trace",Path.Combine(traces,key+".json"));
                     using(var slot=new SpawnSlot(scope))
                     using(var form=new DuckWindow(directory,silent,duration,args.Contains("--jump-demo"),tracePath,key,slot.Index,scope,
-                        ()=>{completion.MarkShown();diagnostics.Record("shown","window-shown");},title)) {
+                        ()=>{completion.MarkShown();diagnostics.Record("shown","window-shown");
+                            if(evidence!=null)evidence.Start(diagnostics);},title)) {
                         form.FormClosed+=(sender,eventArgs)=>diagnostics.Record("closed",form.DismissReason);
                         Application.Run(form);
                     }
@@ -569,6 +572,7 @@ namespace CoduxDuck {
             checks=0;
             NotificationTests.Run(Check);
             DiagnosticTests.Run(Check);
+            TurnEvidenceTests.Run(Check);
             SpeechBubbleTests.Run(directory,Check);
             CheckWindowStacking();
             using(var atlas=new Bitmap(Path.Combine(directory,"spritesheet.png"))) {
