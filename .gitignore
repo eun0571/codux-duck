@@ -30,6 +30,8 @@
 !/tests/test_setup.py
 !/docs/
 !/docs/DEVELOPMENT.md
+!/docs/media/
+!/docs/media/demo.gif
 !/.github/
 !/.github/workflows/
 !/.github/workflows/checks.yml

@@ -3,6 +3,8 @@
 A small desktop duck that tells you when Codex or Codux finishes a task.
 It lands near your cursor, quacks, and wanders between neighboring monitors.
 
+![A duck arrives, quacks, hops between displays, shows the session title on the first click, and disappears on the second click.](docs/media/demo.gif)
+
 **[Download for Windows](https://github.com/eun0571/codux-duck/releases/latest)**
 
 ## Install
