@@ -12,7 +12,8 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
 namespace CoduxDuck {
-    // Hints are evidence, not filters. A user can request recap-shaped JSON too.
+    // Broad hints stay separate from the strict internal-request filter.
+    // A user can request recap-shaped JSON too.
     static class NotificationEvidence {
         internal const string RecapPrefix="Write a brief catch-up for a user returning to this task. Return JSON with summary and nullable next_action.";
         internal static Dictionary<string,object> Parse(string json) {
@@ -54,6 +55,7 @@ namespace CoduxDuck {
                 {"message_lines",String.IsNullOrEmpty(message)?0:message.Count(c=>c=='\n')+1},
                 {"codex_recap_prompt_match",recapPrompt},{"recap_output_shape",recapShape},
                 {"recap_heading_hint",heading},
+                {"internal_request_kind",NotificationFilter.InternalRequestKind(payload)},
                 {"source_hint",recapPrompt?(recapShape?"codex-recap-prompt-and-output":"codex-recap-prompt"):
                     recapShape?"recap-shaped-output-only":"unclassified"}};
         }

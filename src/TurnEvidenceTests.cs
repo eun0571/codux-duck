@@ -128,7 +128,11 @@ namespace CoduxDuck {
                 asynchronous.Record("closed","test-closed");observationTask=new TurnEvidence(root,Notify(Answer)).Start(asynchronous);
                 bool first=false,finished=false;var clock=System.Diagnostics.Stopwatch.StartNew();
                 while(clock.ElapsedMilliseconds<6000) {
-                    var current=NotificationEvidence.Parse(ReadShared(asynchronous.FilePath));
+                    Dictionary<string,object> current;
+                    // Windows may briefly deny an open while File.Replace commits.
+                    // Retry within the existing deadline; a permanent failure still fails the check.
+                    try{current=NotificationEvidence.Parse(ReadShared(asynchronous.FilePath));}
+                    catch(IOException){Thread.Sleep(20);continue;}
                     var evidence=NotificationEvidence.Object(current,"turn_evidence");
                     if(!first&&NotificationEvidence.Items(evidence,"observations").Cast<object>().Any()) {
                         first=true;File.AppendAllText(moved,end,new UTF8Encoding(false));

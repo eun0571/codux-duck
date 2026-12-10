@@ -28,6 +28,42 @@ namespace CoduxDuck {
         public static string Scope(string directory) {return Hash(Path.GetFullPath(directory).ToUpperInvariant()).Substring(0,24);}
     }
 
+    // Legacy notify has no authoritative task kind. Match only known temporary
+    // request envelopes, never an answer keyword, JSON shape, or missing title.
+    static class NotificationFilter {
+        const string TitleInstructions="Generate a concise, single-line task title of at most 36 characters "+
+            "and under five words where possible. Start with an imperative verb. "+
+            "Capitalize only the first word unless the user's language, proper nouns, "+
+            "acronyms, or code terms require otherwise. Preserve ticket references "+
+            "exactly. Write in the user's language. Do not use quotes, markdown, "+
+            "or trailing punctuation. Do not answer the request.";
+
+        internal static string InternalRequestKind(Dictionary<string,object> payload) {
+            // Temporary structured requests have one input. Do not classify an
+            // ordinary conversation merely because an older input resembles one.
+            string prompt=null;int count=0;
+            foreach(object item in NotificationEvidence.Items(payload,"input-messages")) {
+                if(++count>1||!(item is string))return null;
+                prompt=(string)item;
+            }
+            if(count!=1)return null;
+            prompt=prompt.Replace("\r\n","\n");
+            if(prompt.StartsWith(NotificationEvidence.RecapPrefix+"\n\nSummary:",StringComparison.Ordinal)) {
+                int next=prompt.IndexOf("\n\nNext_action:",StringComparison.Ordinal);
+                int conversation=prompt.IndexOf("\n\nConversation:\n",StringComparison.Ordinal);
+                if(next>NotificationEvidence.RecapPrefix.Length&&conversation>next)return "recap";
+            }
+            if(prompt.StartsWith(TitleInstructions+"\n\nUser prompt:\n",StringComparison.Ordinal)||
+                prompt.StartsWith(TitleInstructions+"\nPrioritize the current task and latest substantive user request.\n\nRecent conversation messages:\n",StringComparison.Ordinal))
+                return "thread-title";
+            return null;
+        }
+        public static string SuppressionReason(string json) {
+            string kind=InternalRequestKind(NotificationEvidence.Parse(json));
+            return kind==null?null:"internal-"+kind;
+        }
+    }
+
     sealed class CompletionLease : IDisposable {
         readonly Mutex mutex;readonly bool owned;readonly string marker;
         public readonly bool Accepted;

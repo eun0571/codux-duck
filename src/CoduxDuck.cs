@@ -499,6 +499,8 @@ namespace CoduxDuck {
                     }catch(Exception error){diagnostics.Record("forward-failed",error.GetType().Name);Log(stateDirectory,error);}
                     if(!settings.Enabled){diagnostics.Record("suppressed","disabled");return 0;}
                     key=CompletionEvent.Key(payload);if(key==null){diagnostics.Record("suppressed","unsupported-or-invalid-event");return 0;}
+                    string suppressed=NotificationFilter.SuppressionReason(payload);
+                    if(suppressed!=null){diagnostics.Record("suppressed",suppressed);return 0;}
                     silent=settings.Silent;
                     title=SessionTitle.FromPayload(payload,settings.CodexHome);
                     evidence=new TurnEvidence(settings.CodexHome,payload);

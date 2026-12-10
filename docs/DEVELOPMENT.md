@@ -51,10 +51,21 @@ installation and removal, not for notification handling.
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1 -Action Enable
 ```
 
-Restart the Codux/Codex session after enabling. Each `agent-turn-complete` event
-with a thread ID and turn ID creates one duck. Unsupported events are forwarded to
-the previous notifier but do not create a duck. The hook does not wait for either
-the duck or the previous handler to exit.
+Restart the Codux/Codex session after enabling. A supported `agent-turn-complete`
+event with a thread ID and turn ID creates one duck unless it is a duplicate or a
+recognized internal recap/title-generation request. All events, including ignored
+ones, are forwarded unchanged to the previous notifier. The hook does not wait
+for either the duck or the previous handler to exit.
+
+Since 0.1.2, internal-request filtering happens before a window, audio, replay
+lease, or rollout observer starts. It matches the single-input request envelopes
+used by Codex 0.172.0: the recap instruction header and ordered section markers,
+or the full title-generation instructions and input delimiter. It accepts LF and
+CRLF. Recap requests are ignored even if their response is empty or malformed.
+An answer's heading/JSON shape, a missing session title, and an unavailable
+rollout file are not reasons to hide a notification. These signatures cannot
+identify every future internal task or distinguish a user who submits the exact
+internal envelope; unknown formats retain the normal notification behavior.
 
 Use `-Silent` with Enable to disable duck sounds. To inspect or disable:
 
@@ -119,6 +130,10 @@ while sending silent samples to the audio device. It does not mute other apps.
   The prompt signature comes from Codex 0.172.0. A future prompt change may not
   match, and user-requested JSON can have the same shape; these are diagnostic
   hints, not authoritative source or phase labels.
+- Since 0.1.2, `notification_evidence.internal_request_kind` reports the stricter
+  filter match. A blocked invocation ends with `phase: suppressed` and reason
+  `internal-recap` or `internal-thread-title`. It has no shown event or rollout
+  observations. The original notifier still receives the original payload.
 - For a shown notification, `turn_evidence.observations` compares the exact
   thread and turn with local `sessions/` or `archived_sessions/` records. It
   records response phases and event phases separately, exact notification-text
