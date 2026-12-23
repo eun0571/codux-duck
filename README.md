@@ -26,10 +26,14 @@ desktop app. The existing notification handler is preserved. The duck runs only
 when notified; there is no background polling service or startup task. Clicking
 does not navigate to a session or terminal.
 
-The trigger is Codex's `agent-turn-complete` notification. Recognized internal
-recap and automatic title-generation requests are ignored. Ordinary answers,
-including summaries you ask for, still notify. Local diagnostics record why a
-notification was ignored without saving conversation content.
+The duck listens for Codex's `agent-turn-complete` notification. Before it
+appears, it checks local session records to skip subagent completions,
+internal tasks, progress updates, partial answers, and aborted turns. A
+subagent can finish while the main answer is still in progress. Its own
+final answer stays silent. Recognized recap and automatic title requests
+also stay silent. If the session or phase can't be identified, the duck
+keeps the normal completion alert so a real answer isn't lost.
+Local diagnostics record the decision without saving conversation content.
 
 ## Update or disable
 

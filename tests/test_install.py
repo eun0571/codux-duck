@@ -154,6 +154,73 @@ class ConfigTests(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "nt", "Windows native argv forwarding")
 class ForwardTests(unittest.TestCase):
+    def test_progress_and_child_completions_leave_the_final_notification_available(self):
+        executable = install.ROOT / ".build/CoduxDuck.exe"
+        thread, turn = "019b0000-0000-7000-8000-000000000001", "target"
+        event_key = hashlib.sha256(json.dumps([thread, turn], separators=(",", ":")).encode()).hexdigest()
+        with tempfile.TemporaryDirectory(prefix="codux-duck-progress-") as directory:
+            root = Path(directory)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            rollout = sessions / f"rollout-test-{thread}.jsonl"
+            settings = root / "settings.json"
+            forwarded = root / "forwarded.json"
+            marker = root / "events" / (event_key + ".done")
+            settings.write_text(json.dumps({"schema": 1, "state_directory": directory,
+                "codex_home": directory, "enabled": True, "silent": True,
+                "previous_notify": [str(executable), "--self-test-argv", str(forwarded)]}))
+
+            def deliver(phase, expected, source="vscode", explicit=False):
+                answer = "PRIVATE_ANSWER_" + phase
+                rows = [
+                    {"type": "session_meta", "payload": {"id": thread, "source": source}},
+                    {"type": "event_msg", "payload": {"type": "task_started", "turn_id": turn}},
+                    {"type": "response_item", "payload": {"type": "message", "role": "assistant",
+                     "phase": phase, "content": [{"type": "output_text", "text": answer}]}},
+                ]
+                rollout.write_text("".join(json.dumps(row) + "\n" for row in rows))
+                event = {"type": "agent-turn-complete", "thread-id": thread, "turn-id": turn,
+                         "last-assistant-message": answer}
+                if explicit:
+                    event["phase"] = phase
+                    rollout.unlink()
+                payload = json.dumps(event)
+                previous = set((root / "diagnostics").glob("*.json"))
+                subprocess.run([str(executable), "--notify", "--settings", str(settings),
+                                "--close-after", "0.1", payload], check=True, timeout=10)
+                deadline = time.monotonic() + 5
+                while True:
+                    try:
+                        received = json.loads(forwarded.read_bytes())
+                        break
+                    except (OSError, ValueError):
+                        if time.monotonic() >= deadline:
+                            self.fail("Previous handler missed the notification")
+                        time.sleep(.01)
+                forwarded.unlink()
+                self.assertEqual(received, [payload])
+                record_path, = set((root / "diagnostics").glob("*.json")) - previous
+                raw = record_path.read_text()
+                self.assertNotIn("PRIVATE_", raw)
+                record = json.loads(raw)
+                self.assertEqual((record["phase"], record["reason"]), ("suppressed", expected))
+                self.assertFalse(any(h["phase"] in ("shown", "accepted") for h in record["history"]))
+                self.assertFalse((root / "traces").exists())
+                if not explicit and expected != "already-shown":
+                    self.assertEqual(record["turn_evidence"]["status"], "finished")
+
+            deliver("commentary", "turn-commentary", explicit=True)
+            deliver("commentary", "turn-commentary")
+            deliver("partial_answer", "turn-partial-answer")
+            deliver("final_answer", "session-subagent", {"subagent": {"thread_spawn": {"parent_thread_id": "PRIVATE_PARENT"}}})
+            self.assertFalse(marker.parent.exists(), "No intermediate event should take the replay lease")
+            # The same thread and turn must still reach the normal replay check.
+            # Seed its marker so the real executable stays headless for the allowed final.
+            marker.parent.mkdir()
+            marker.write_text("existing marker")
+            deliver("final_answer", "already-shown")
+            self.assertEqual(marker.read_text(), "existing marker")
+
     def test_internal_recap_and_title_requests_are_silent_without_hiding_user_summaries(self):
         # Independent input fixtures from the Codex 0.172.0 temporary-request path.
         recap_header = ("Write a brief catch-up for a user returning to this task. "

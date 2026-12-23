@@ -61,7 +61,7 @@ namespace CoduxDuck {
         }
     }
 
-    // Two read-only, bounded observations while this duck process is alive. No database,
+    // Read-only, bounded observations while this duck process is alive. No database,
     // model request, file watcher, polling service, or raw transcript is retained.
     sealed class TurnEvidence {
         internal const int MaxBytes=2*1024*1024;
@@ -75,18 +75,57 @@ namespace CoduxDuck {
             string message=NotificationEvidence.Text(data,"last-assistant-message");
             messageHash=String.IsNullOrEmpty(message)?null:CompletionEvent.Hash(message);
         }
-        public Task Start(LaunchDiagnostics diagnostics) {
-            diagnostics.SetEvidencePending();
+        Dictionary<string,object> Observe() {
+            Dictionary<string,object> snapshot;
+            try{snapshot=Capture();}
+            catch(Exception error){snapshot=new Dictionary<string,object>{{"status","inspection-error"},{"error_type",error.GetType().Name}};}
+            snapshot["observed_utc"]=DateTime.UtcNow.ToString("o");
+            return snapshot;
+        }
+        public Dictionary<string,object> BeforeDisplay() {
+            var snapshot=Observe();
+            string status=NotificationEvidence.Text(snapshot,"status");
+            // Notify can race the rollout writer. Retry once without holding the
+            // replay mutex, and never wait for task_complete after an exact match.
+            if(status=="not-found"||status=="file-unavailable"||status=="turn-not-found-in-window"||
+                (status=="turn-observed"&&!(bool)snapshot["turn_complete_seen"]&&!(bool)snapshot["turn_aborted_seen"]&&
+                NotificationEvidence.Text(snapshot,"notification_phase")=="unknown")) {
+                Thread.Sleep(250);
+                return Observe();
+            }
+            return snapshot;
+        }
+        public Task Start(LaunchDiagnostics diagnostics,Dictionary<string,object> initial) {
+            diagnostics.AddEvidence(initial,false);
             return Task.Factory.StartNew(delegate {
-                for(int i=0;i<2;i++) {
-                    if(i>0)Thread.Sleep(2000); // Never delays showing or dismissing the duck.
-                    Dictionary<string,object> snapshot;
-                    try{snapshot=Capture();}
-                    catch(Exception error){snapshot=new Dictionary<string,object>{{"status","inspection-error"},{"error_type",error.GetType().Name}};}
-                    snapshot["observed_utc"]=DateTime.UtcNow.ToString("o");
-                    diagnostics.AddEvidence(snapshot,i==1);
-                }
+                Thread.Sleep(2000);
+                diagnostics.AddEvidence(Observe(),true);
             },CancellationToken.None,TaskCreationOptions.None,TaskScheduler.Default);
+        }
+        // Only the first record identifies the session. In particular, a fork
+        // may contain its parent's messages and a subagent's own final answer.
+        static string SessionKind(FileStream stream,Guid threadId) {
+            byte[] header=new byte[128*1024];int used=0;
+            while(used<header.Length) {
+                int read=stream.Read(header,used,Math.Min(4096,header.Length-used));
+                if(read==0)break;
+                int end=Array.IndexOf(header,(byte)10,used,read);
+                used+=read;
+                if(end<0)continue;
+                var row=NotificationEvidence.Parse(Encoding.UTF8.GetString(header,0,end).TrimStart('\uFEFF'));
+                if(NotificationEvidence.Text(row,"type")!="session_meta")break;
+                var meta=NotificationEvidence.Object(row,"payload");
+                Guid id;
+                if(!Guid.TryParseExact(NotificationEvidence.Text(meta,"id"),"D",out id)||id!=threadId)break;
+                var source=NotificationEvidence.Object(meta,"source");
+                string kind=NotificationEvidence.Text(meta,"thread_source");
+                if(kind=="subagent"||(source!=null&&source.ContainsKey("subagent")))return "subagent";
+                if(kind=="guardian_review"||kind=="memory_consolidation"||
+                    (source!=null&&source.ContainsKey("internal")))return "internal";
+                if(kind=="user")return "user";
+                break;
+            }
+            return "unknown";
         }
         internal Dictionary<string,object> Capture() {
             Guid id;
@@ -97,6 +136,9 @@ namespace CoduxDuck {
             if(path==null)return new Dictionary<string,object>{{"status",lookup}};
             try {
                 using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
+                    string session=SessionKind(stream,id);
+                    if(session=="subagent"||session=="internal")
+                        return new Dictionary<string,object>{{"status","session-identified"},{"session_kind",session},{"lookup",lookup}};
                     long length=stream.Length,start=Math.Max(0,length-MaxBytes);
                     // Include the preceding newline only if the tail starts on a record boundary.
                     bool boundary=start==0;
@@ -109,6 +151,7 @@ namespace CoduxDuck {
                     int end=count;while(end>first&&bytes[end-1]!=10)end--;
                     string text=Encoding.UTF8.GetString(bytes,first,end-first);
                     var result=Analyze(text,turn,messageHash,received);
+                    result["session_kind"]=session;
                     result["file_bytes"]=length;result["read_bytes"]=count;
                     result["window_truncated"]=start>0;result["incomplete_last_line"]=end<count;
                     result["lookup"]=lookup;return result;

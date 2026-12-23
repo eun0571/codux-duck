@@ -475,6 +475,7 @@ namespace CoduxDuck {
             string stateDirectory=directory;
             LaunchDiagnostics diagnostics=null;
             TurnEvidence evidence=null;
+            Dictionary<string,object> initial=null;
             try {
                 if(args.Length>=2&&args[0]=="--self-test-argv") {
                     File.WriteAllText(args[1],new JavaScriptSerializer().Serialize(args.Skip(2).ToArray()),new UTF8Encoding(false));return 0;
@@ -501,9 +502,16 @@ namespace CoduxDuck {
                     key=CompletionEvent.Key(payload);if(key==null){diagnostics.Record("suppressed","unsupported-or-invalid-event");return 0;}
                     string suppressed=NotificationFilter.SuppressionReason(payload);
                     if(suppressed!=null){diagnostics.Record("suppressed",suppressed);return 0;}
+                    // A progress notification must not claim the final answer's event key.
+                    evidence=new TurnEvidence(settings.CodexHome,payload);
+                    initial=evidence.BeforeDisplay();
+                    suppressed=NotificationFilter.TurnSuppressionReason(initial);
+                    if(suppressed!=null) {
+                        diagnostics.AddEvidence(initial,true);
+                        diagnostics.Record("suppressed",suppressed);return 0;
+                    }
                     silent=settings.Silent;
                     title=SessionTitle.FromPayload(payload,settings.CodexHome);
-                    evidence=new TurnEvidence(settings.CodexHome,payload);
                 }
                 if(diagnostics==null)diagnostics=new LaunchDiagnostics(stateDirectory,"manual",null);
                 diagnostics.SetEventKey(key);
@@ -524,7 +532,7 @@ namespace CoduxDuck {
                     using(var slot=new SpawnSlot(scope))
                     using(var form=new DuckWindow(directory,silent,duration,args.Contains("--jump-demo"),tracePath,key,slot.Index,scope,
                         ()=>{completion.MarkShown();diagnostics.Record("shown","window-shown");
-                            if(evidence!=null)evidence.Start(diagnostics);},title)) {
+                            if(evidence!=null)evidence.Start(diagnostics,initial);},title)) {
                         form.FormClosed+=(sender,eventArgs)=>diagnostics.Record("closed",form.DismissReason);
                         Application.Run(form);
                     }

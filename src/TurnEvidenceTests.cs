@@ -68,7 +68,28 @@ namespace CoduxDuck {
                 Row("event_msg",new {type="context_compacted"})+Message("commentary",Answer)+end,Answer);
             check((int)compacted["compacted_records"]==1&&(int)compacted["context_compacted_events"]==1&&
                 !(bool)compacted["final_answer_observed"],"compaction is evidence, not a new final from replacement history");
-            check((bool)Analyze(start+Event("turn_aborted","target"),null)["turn_aborted_seen"],"aborted turns remain distinguishable");
+            var aborted=Analyze(start+Event("turn_aborted","target"),null);
+            check(NotificationFilter.TurnSuppressionReason(aborted)=="turn-aborted","aborted turns do not notify");
+            check(NotificationFilter.TurnSuppressionReason(commentary)=="turn-commentary"&&
+                NotificationFilter.TurnSuppressionReason(trailing)=="turn-commentary"&&
+                NotificationFilter.TurnSuppressionReason(partial)=="turn-partial-answer",
+                "only the notified message determines the phase even when the turn also has a final");
+            check(NotificationFilter.TurnSuppressionReason(complete)==null&&
+                NotificationFilter.TurnSuppressionReason(unknown)==null&&
+                NotificationFilter.TurnSuppressionReason(ambiguous)==null&&
+                NotificationFilter.TurnSuppressionReason(clipped)==null,
+                "an unknown, ambiguous or out-of-window phase cannot veto a final");
+            check(NotificationFilter.TurnSuppressionReason(Analyze(start+progress,null))==null&&
+                NotificationFilter.TurnSuppressionReason(Analyze(start+progress+end,null))=="turn-commentary"&&
+                NotificationFilter.TurnSuppressionReason(Analyze(start+progress+end,Answer))==null&&
+                NotificationFilter.TurnSuppressionReason(Analyze(start+progress+final+end,null))==null,
+                "an omitted message can use completed turn evidence without guessing during a flush");
+            check(NotificationFilter.TurnSuppressionReason(Analyze(start+
+                Row("event_msg",new {type="agent_message",phase="partial_answer",message=Answer}),Answer))=="turn-partial-answer",
+                "the event stream can identify an intermediate notification before completion");
+            check(NotificationFilter.TurnSuppressionReason(Analyze(Event("task_started","before")+Message("commentary",Answer)+
+                Event("task_complete","before")+start+final+end,Answer))==null,
+                "another turn's progress cannot suppress the target final");
 
             string recap=Json(new {summary="PRIVATE_RECAP",next_action=(string)null});
             var payload=NotificationEvidence.Parse(Notify(recap));
@@ -92,8 +113,36 @@ namespace CoduxDuck {
             try {
                 var observer=new TurnEvidence(root,Notify(Answer));
                 check((string)observer.Capture()["status"]=="not-found","missing and ephemeral rollout records report unknown, not no final");
+                check(NotificationFilter.TurnSuppressionReason(observer.BeforeDisplay())==null,
+                    "missing rollouts keep the legacy notification behavior");
                 string folder=Path.Combine(root,"sessions","2026","12","07");Directory.CreateDirectory(folder);
                 string file=Path.Combine(folder,"rollout-test-"+ThreadId+".jsonl");
+                string child=Row("session_meta",new {id=ThreadId,source=new {subagent=new {thread_spawn=new {parent_thread_id="parent"}}}});
+                string user=Row("session_meta",new {id=ThreadId,source="vscode",thread_source="user",forked_from_id="parent"});
+                File.WriteAllText(file,child+new string('x',TurnEvidence.MaxBytes+100)+"\n"+start+final+end,new UTF8Encoding(false));
+                check(NotificationFilter.TurnSuppressionReason(observer.BeforeDisplay())=="session-subagent",
+                    "a subagent's final stays silent even when the header is outside the tail window");
+                File.WriteAllText(file,Row("session_meta",new {id=ThreadId,thread_source="subagent"})+start+final+end,Encoding.UTF8);
+                check(NotificationFilter.TurnSuppressionReason(observer.BeforeDisplay())=="session-subagent",
+                    "a matching thread source is sufficient, including with a UTF-8 BOM");
+                File.WriteAllText(file,Row("session_meta",new {id=ThreadId,source=new {@internal="guardian"}})+
+                    start+final+end,new UTF8Encoding(false));
+                check(NotificationFilter.TurnSuppressionReason(observer.BeforeDisplay())=="session-internal",
+                    "internal work does not create a duck");
+                File.WriteAllText(file,child.Replace(ThreadId,Guid.NewGuid().ToString("D"))+start+final+end,new UTF8Encoding(false));
+                check(NotificationFilter.TurnSuppressionReason(observer.BeforeDisplay())==null,
+                    "mismatched session metadata cannot suppress the notified thread");
+                File.WriteAllText(file,user+child+start+progress+final+end,new UTF8Encoding(false));
+                check(NotificationFilter.TurnSuppressionReason(observer.BeforeDisplay())==null,
+                    "a user fork can notify and later session records cannot override the header");
+                File.WriteAllText(file,user+start,new UTF8Encoding(false));
+                var writer=Task.Factory.StartNew(delegate {
+                    Thread.Sleep(40);
+                    File.AppendAllText(file,Message("commentary",Answer),new UTF8Encoding(false));
+                });
+                var flushed=observer.BeforeDisplay();writer.Wait();
+                check(NotificationFilter.TurnSuppressionReason(flushed)=="turn-commentary",
+                    "one bounded retry catches progress flushed shortly after notify");
                 File.WriteAllText(file,start+final+end,new UTF8Encoding(false));
                 check(Phase(observer.Capture())=="final_answer","real file lookup finds the exact thread and reads a complete bounded snapshot");
                 File.WriteAllText(file,new string('x',TurnEvidence.MaxBytes+100)+"\n"+start+final+end+"{\"incomplete\":",new UTF8Encoding(false));
@@ -107,7 +156,7 @@ namespace CoduxDuck {
                     "moved sessions invalidate the cached path and can be found in archives");
 
                 var diagnostics=new LaunchDiagnostics(root,"notify",Notify(Answer));
-                diagnostics.Record("shown","window-shown");diagnostics.SetEvidencePending();
+                diagnostics.Record("shown","window-shown");
                 var worker=new Thread(()=>diagnostics.AddEvidence(complete,false));worker.Start();
                 diagnostics.Record("closed","second-left-click");worker.Join();
                 diagnostics.AddEvidence(compacted,true);
@@ -125,7 +174,9 @@ namespace CoduxDuck {
                 // The second asynchronous observation sees a completion flushed after notification.
                 File.WriteAllText(moved,start+Message("commentary",Answer),new UTF8Encoding(false));
                 var asynchronous=new LaunchDiagnostics(root,"notify",Notify(Answer));
-                asynchronous.Record("closed","test-closed");observationTask=new TurnEvidence(root,Notify(Answer)).Start(asynchronous);
+                asynchronous.Record("closed","test-closed");
+                var delayed=new TurnEvidence(root,Notify(Answer));
+                observationTask=delayed.Start(asynchronous,delayed.BeforeDisplay());
                 bool first=false,finished=false;var clock=System.Diagnostics.Stopwatch.StartNew();
                 while(clock.ElapsedMilliseconds<6000) {
                     Dictionary<string,object> current;

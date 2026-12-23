@@ -52,10 +52,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1 -Action 
 ```
 
 Restart the Codux/Codex session after enabling. A supported `agent-turn-complete`
-event with a thread ID and turn ID creates one duck unless it is a duplicate or a
-recognized internal recap/title-generation request. All events, including ignored
-ones, are forwarded unchanged to the previous notifier. The hook does not wait
-for either the duck or the previous handler to exit.
+event with a thread ID and turn ID can create one duck. The hook forwards all
+events unchanged to the previous notifier before applying its own filters.
+It does not wait for the previous handler to exit.
 
 Since 0.1.2, internal-request filtering happens before a window, audio, replay
 lease, or rollout observer starts. It matches the single-input request envelopes
@@ -66,6 +65,17 @@ An answer's heading/JSON shape, a missing session title, and an unavailable
 rollout file are not reasons to hide a notification. These signatures cannot
 identify every future internal task or distinguish a user who submits the exact
 internal envelope; unknown formats retain the normal notification behavior.
+
+Since 0.1.3, the hook checks the first `session_meta` record for the matching
+thread ID before showing a window, playing audio, or claiming a replay key.
+It ignores subagent and internal sessions even when they produce a
+`final_answer`. A user fork alone does not indicate a subagent. For other
+sessions the hook rejects aborted turns and notifications identified as
+`commentary` or `partial_answer` by an explicit phase or an exact message
+hash in the same turn. If the message is omitted, a completed turn with
+only progress can also be filtered. Missing session files and inconclusive
+phase evidence retain the ordinary completion alert. A filtered update
+leaves the same turn's final notification eligible for display.
 
 Use `-Silent` with Enable to disable duck sounds. To inspect or disable:
 
@@ -134,18 +144,24 @@ while sending silent samples to the audio device. It does not mute other apps.
   filter match. A blocked invocation ends with `phase: suppressed` and reason
   `internal-recap` or `internal-thread-title`. It has no shown event or rollout
   observations. The original notifier still receives the original payload.
-- For a shown notification, `turn_evidence.observations` compares the exact
+- Since 0.1.3, additional suppression reasons include `session-subagent`,
+  `session-internal`, `turn-aborted`, `turn-commentary`, and `turn-partial-answer`.
+  The hook reads up to 128 KiB of the first line even for long sessions.
+  An identified subagent or internal session needs no transcript scan.
+- For phase checks, `turn_evidence.observations` compares the exact
   thread and turn with local `sessions/` or `archived_sessions/` records. It
   records response phases and event phases separately, exact notification-text
   hash matches, turn start/completion/abort markers, and compaction markers.
   `notification_phase` is inferred only from exact matches within an identified
   turn; absent phases stay `unknown`, and conflicting matches are `ambiguous`.
   Counts from the response and event streams must not be added together.
-- The observer reads at most the last 2 MiB twice, initially after display and
-  once more after two seconds to allow completion records to flush. Directory
+- Each observation reads at most the last 2 MiB. The initial check happens
+  before display and may retry once after 250 ms if the file or turn has
+  not been written yet. A shown duck rechecks after two seconds on a
+  background thread for diagnostics only. Directory
   lookup is bounded to 512 directories and a 300 ms traversal budget per attempt;
-  no session database is opened. It runs off the UI thread and ends with the duck
-  process. Early dismissal can leave `pending` or `awaiting-second-observation`.
+  no session database is opened. Early dismissal can leave
+  `awaiting-second-observation`.
   There is no additional persistent process or polling service.
 - `not-found`, `lookup-limit`, `lookup-unavailable`, `access-denied`, truncated
   windows, and unfinished JSON lines indicate incomplete evidence. Recap threads
@@ -153,7 +169,7 @@ while sending silent samples to the audio device. It does not mute other apps.
   no final was observed in that scoped window, not proof that none existed.
   Hidden markup stripped from notifications can also prevent an exact hash match.
   A negative `notify_minus_completion_ms` means notification preceded the saved
-  completion timestamp. These observations do not suppress notifications.
+  completion timestamp. Timing alone does not suppress notifications.
 - When investigating an unexpected duck, compare its `received_utc`, client,
   event key, `notification_evidence`, and observations with the shown/closed
   history. This distinguishes a new internal request from an old visible duck

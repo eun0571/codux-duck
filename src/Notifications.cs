@@ -59,8 +59,31 @@ namespace CoduxDuck {
             return null;
         }
         public static string SuppressionReason(string json) {
-            string kind=InternalRequestKind(NotificationEvidence.Parse(json));
-            return kind==null?null:"internal-"+kind;
+            var payload=NotificationEvidence.Parse(json);
+            string kind=InternalRequestKind(payload);
+            if(kind!=null)return "internal-"+kind;
+            return IntermediateReason(NotificationEvidence.Text(payload,"phase"));
+        }
+        static string IntermediateReason(string phase) {
+            if(phase=="commentary")return "turn-commentary";
+            if(phase=="partial_answer")return "turn-partial-answer";
+            return null;
+        }
+        internal static string TurnSuppressionReason(Dictionary<string,object> snapshot) {
+            string session=NotificationEvidence.Text(snapshot,"session_kind");
+            if(session=="subagent"||session=="internal")return "session-"+session;
+            if(NotificationEvidence.Text(snapshot,"status")!="turn-observed")return null;
+            if((bool)snapshot["turn_aborted_seen"])return "turn-aborted";
+            string phase=NotificationEvidence.Text(snapshot,"notification_phase");
+            if(phase!="unknown")return IntermediateReason(phase);
+            // Windows can omit the message. Only use a trailing phase once the
+            // target turn is complete, so an unflushed final isn't mistaken for progress.
+            if(NotificationEvidence.Text(snapshot,"notification_match")!="no-message"||
+                !(bool)snapshot["turn_complete_seen"]||(bool)snapshot["final_answer_observed"])return null;
+            string response=NotificationEvidence.Text(snapshot,"last_response_phase");
+            string agentEvent=NotificationEvidence.Text(snapshot,"last_event_phase");
+            if(response=="unknown"||agentEvent=="unknown")return null;
+            return IntermediateReason(response)??IntermediateReason(agentEvent);
         }
     }
 

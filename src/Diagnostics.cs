@@ -103,11 +103,6 @@ namespace CoduxDuck {
                 Write();
             }
         }
-        public void SetEvidencePending() {
-            lock(sync) {
-                data["turn_evidence"]=new {status="pending",observations};Write();
-            }
-        }
         public void AddEvidence(Dictionary<string,object> snapshot,bool complete) {
             lock(sync) {
                 if(observations.Count>=2)return;
